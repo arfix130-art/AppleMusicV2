@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>AppleMusic V1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; user-select: none; }
+  body { background: #fff; color: #000; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  .status-bar { height: 22px; background: #f8f8f8; display: flex; justify-content: space-between; align-items: center; padding: 0 10px; font-size: 11px; font-weight: 600; color: #000; }
+  .dots { letter-spacing: 1px; }
+
+  .player-bar { height: 68px; background: #f8f8f8; display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; border-bottom: 1px solid #d9d9d9; }
+  .player-left { display: flex; align-items: center; gap: 18px; width: 25%; }
+  .cover-art { width: 48px; height: 48px; background: linear-gradient(135deg, #222, #555); border: 1px solid #ccc; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; font-weight: bold; flex-shrink: 0; }
+  .transport { display: flex; align-items: center; gap: 22px; font-size: 20px; cursor: pointer; }
+  .transport span:active { opacity: 0.5; }
+
+  .player-center { width: 45%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .time-row { width: 100%; display: flex; align-items: center; gap: 8px; font-size: 10px; color: #666; }
+  .progress-wrap { flex: 1; position: relative; height: 14px; display: flex; align-items: center; cursor: pointer; }
+  .progress-bg { width: 100%; height: 2px; background: #ccc; }
+  .progress-fill { height: 2px; background: #ff2d55; width: 0%; }
+  .progress-knob { width: 3px; height: 12px; background: #ff2d55; position: absolute; left: 0%; }
+  .track-title { font-size: 12px; font-weight: 600; color: #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .volume-row { width: 70%; display: flex; align-items: center; gap: 8px; font-size: 11px; color: #888; }
+  .volume-slider { flex: 1; accent-color: #888; height: 2px; }
+
+  .player-right { width: 30%; display: flex; justify-content: flex-end; gap: 10px; font-size: 12px; color: #ff2d55; }
+  .pink-btn { cursor: pointer; padding: 4px 7px; border-radius: 4px; white-space: nowrap; }
+  .pink-btn.active { background: #ff2d55; color: #fff; }
+
+  .sub-header { height: 40px; background: #f8f8f8; border-bottom: 1px solid #c8c7cc; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; }
+  .store-btn { border: 1px solid #ff2d55; color: #ff2d55; background: transparent; border-radius: 4px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+  .page-title { font-size: 16px; font-weight: 600; }
+  .now-playing-btn { color: #ff2d55; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+
+  .section-index { height: 22px; background: #f2f2f7; padding: 0 14px; display: flex; align-items: center; font-size: 12px; font-weight: 700; border-bottom: 1px solid #e5e5ea; }
+
+  .main-area { flex: 1; display: flex; overflow: hidden; position: relative; }
+  .song-list { flex: 1; overflow-y: auto; padding-right: 22px; }
+  .song-row { height: 54px; display: flex; align-items: center; padding: 0 14px; border-bottom: 1px solid #e5e5ea; cursor: pointer; }
+  .song-row:active, .song-row.playing { background: #fff0f3; }
+  .row-art { width: 42px; height: 42px; margin-right: 12px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+  .col-title { width: 36%; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+  .col-artist { width: 28%; font-size: 14px; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+  .col-album { width: 26%; font-size: 14px; color: #222; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .col-cloud { width: 32px; text-align: right; color: #ff2d55; font-size: 16px; }
+
+  .alpha-bar { position: absolute; right: 2px; top: 4px; bottom: 4px; width: 18px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; font-size: 9px; font-weight: 700; color: #ff2d55; }
+
+  .tab-bar { height: 52px; background: #f8f8f8; border-top: 1px solid #c8c7cc; display: flex; justify-content: space-around; align-items: center; }
+  .tab-item { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; color: #8e8e93; gap: 2px; cursor: pointer; }
+  .tab-item.active { background: #f9dfe4; color: #ff2d55; }
+  .tab-icon { font-size: 18px; }
+
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+
+  <div class="status-bar">
+    <div><span class="dots">•••○○</span> Telstra 📶</div>
+    <div>9:42 am — AppleMusic V1</div>
+    <div>75% 🔋</div>
+  </div>
+
+  <div class="player-bar">
+    <div class="player-left">
+      <div class="cover-art" id="currentCover">♫</div>
+      <div class="transport">
+        <span onclick="prevSong()">◀◀</span>
+        <span id="playBtn" onclick="togglePlay()">▶</span>
+        <span onclick="nextSong()">▶▶</span>
+      </div>
+    </div>
+
+    <div class="player-center">
+      <div class="time-row">
+        <span id="curTime">0:00</span>
+        <div class="progress-wrap" onclick="seek(event)">
+          <div class="progress-bg"><div class="progress-fill" id="progFill"></div></div>
+          <div class="progress-knob" id="progKnob"></div>
+        </div>
+        <span id="remTime">-0:00</span>
+      </div>
+      <div class="track-title" id="nowTitle">The Script — Hall of Fame (feat. will.i.am)</div>
+      <div class="volume-row">
+        <span>🔈</span>
+        <input type="range" class="volume-slider" min="0" max="1" step="0.01" value="0.8" oninput="audio.volume=this.value" />
+        <span>🔊</span>
+      </div>
+    </div>
+
+    <div class="player-right">
+      <span class="pink-btn" id="repeatBtn" onclick="toggleRepeat()">Repeat</span>
+      <span class="pink-btn" onclick="openFolderPicker()">+ Folder</span>
+      <span class="pink-btn" id="shuffleBtn" onclick="toggleShuffle()">Shuffle</span>
+    </div>
+  </div>
+
+  <div class="sub-header">
+    <button class="store-btn" onclick="document.getElementById('fileInput').click()">+ MP3</button>
+    <div class="page-title">Songs</div>
+    <div class="now-playing-btn" onclick="togglePlay()">Now Playing ❯</div>
+  </div>
+
+  <div class="section-index" id="sectionLetter">I</div>
+
+  <div class="main-area">
+    <div class="song-list" id="songList"></div>
+    <div class="alpha-bar" id="alphaBar"></div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab-item"><div class="tab-icon">📡</div><div>Radio</div></div>
+    <div class="tab-item"><div class="tab-icon">≡♪</div><div>Playlists</div></div>
+    <div class="tab-item active"><div class="tab-icon">♪</div><div>Songs</div></div>
+    <div class="tab-item"><div class="tab-icon">🎤</div><div>Artists</div></div>
+    <div class="tab-item"><div class="tab-icon">💿</div><div>Albums</div></div>
+    <div class="tab-item"><div class="tab-icon">📖</div><div>Audiobooks</div></div>
+    <div class="tab-item"><div class="tab-icon">🎸</div><div>Genres</div></div>
+    <div class="tab-item"><div class="tab-icon">•••</div><div>More</div></div>
+  </div>
+
+  <input type="file" id="fileInput" accept="audio/*" multiple onchange="handleFiles(this.files)" />
+  <audio id="audio"></audio>
+
+<script>
+  const colors = ['#7c8a2e','#8a3b52','#3e4a61','#1d2d44','#2b3a4a','#4a5899','#a64b2a','#2f5d62','#6b2d5c'];
+  let songs = [
+    { title: 'I Love It', artist: 'Sneaky Sound System', album: 'Sneaky Sound System', url: null },
+    { title: 'I Remember When I Was Young', artist: 'Chain', album: 'Mushroom Evolution Co...', url: null },
+    { title: 'I Remember You', artist: 'Murray Gold & BBC National Or...', album: 'Doctor Who: Series 5 (O...', url: null },
+    { title: 'I Saw Her Standing There', artist: 'Paul McCartney', album: 'Back In the World (Live)', url: null },
+    { title: 'I See You Silence', artist: 'Murray Gold & BBC National Or...', album: 'Doctor Who: Series 6 (O...', url: null },
+    { title: 'I Still Call Australia Home', artist: 'Sydney Philharmonia Choir', album: 'Advance Australia Fair:...', url: null },
+    { title: 'I Vow to Thee, My Country', artist: 'Della Jones, The Royal Choral S...', album: 'The Last Night of the Pr...', url: null },
+    { title: 'I Will Follow Him (From "Sister Act")', artist: 'André Rieu', album: 'New York Memories', url: null },
+    { title: "I'd Rather Go Blind (The Voice 2013 Pe...", artist: 'Miss Murphy', album: "I'd Rather Go Blind (The...", url: null }
+  ];
+
+  let currentIndex = -1;
+  let isRepeat = false;
+  let isShuffle = false;
+  const audio = document.getElementById('audio');
+
+  function openFolderPicker() {
+    if (window.AndroidBridge && typeof AndroidBridge.pickFolder === 'function') {
+      AndroidBridge.pickFolder();
+    } else {
+      document.getElementById('fileInput').click();
+    }
+  }
+
+  function importAndroidFolder(files) {
+    const added = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const cleanName = f.name.replace(/\.[^/.]+$/, '');
+      const parts = cleanName.split(' - ');
+      added.push({
+        title: parts.length > 1 ? parts[1] : cleanName,
+        artist: parts.length > 1 ? parts[0] : 'Folder MP3',
+        album: 'AppleMusic V1',
+        url: f.uri
+      });
+    }
+    if (added.length > 0) {
+      songs = added.concat(songs);
+      songs.sort(function(a, b) { return a.title.localeCompare(b.title); });
+      renderSongs();
+      const firstPlayable = songs.findIndex(function(s) { return s.url !== null; });
+      if (firstPlayable !== -1) playIndex(firstPlayable);
+    }
+  }
+
+  function renderSongs() {
+    const list = document.getElementById('songList');
+    list.innerHTML = '';
+    songs.forEach(function(s, idx) {
+      const row = document.createElement('div');
+      row.className = 'song-row' + (idx === currentIndex ? ' playing' : '');
+      row.onclick = function() { playIndex(idx); };
+      const bg = colors[idx % colors.length];
+      row.innerHTML =
+        '<div class="row-art" style="background:' + bg + '">' + s.title.charAt(0).toUpperCase() + '</div>' +
+        '<div class="col-title">' + s.title + '</div>' +
+        '<div class="col-artist">' + s.artist + '</div>' +
+        '<div class="col-album">' + s.album + '</div>' +
+        '<div class="col-cloud">' + (s.url ? '♪' : '☁↓') + '</div>';
+      list.appendChild(row);
+    });
+  }
+
+  function renderAlpha() {
+    const letters = 'Q A D • F • I K N P S U X • Z #'.split(' ');
+    document.getElementById('alphaBar').innerHTML = letters.map(function(l) {
+      return '<span>' + l + '</span>';
+    }).join('');
+  }
+
+  function handleFiles(fileList) {
+    const added = [];
+    for (let i = 0; i < fileList.length; i++) {
+      const file = fileList[i];
+      if (file.type.startsWith('audio/') || file.name.toLowerCase().endsWith('.mp3')) {
+        const cleanName = file.name.replace(/\.[^/.]+$/, '');
+        const parts = cleanName.split(' - ');
+        added.push({
+          title: parts.length > 1 ? parts[1] : cleanName,
+          artist: parts.length > 1 ? parts[0] : 'Local MP3',
+          album: 'AppleMusic V1',
+          url: URL.createObjectURL(file)
+        });
+      }
+    }
+    if (added.length > 0) {
+      songs = added.concat(songs);
+      songs.sort(function(a, b) { return a.title.localeCompare(b.title); });
+      renderSongs();
+      const firstPlayable = songs.findIndex(function(s) { return s.url !== null; });
+      if (firstPlayable !== -1) playIndex(firstPlayable);
+    }
+  }
+
+  function playIndex(idx) {
+    currentIndex = idx;
+    const s = songs[idx];
+    document.getElementById('nowTitle').textContent = s.artist + ' — ' + s.title;
+    document.getElementById('sectionLetter').textContent = s.title.charAt(0).toUpperCase();
+    document.getElementById('currentCover').style.background = colors[idx % colors.length];
+    document.getElementById('currentCover').textContent = s.title.charAt(0).toUpperCase();
+    renderSongs();
+
+    if (s.url) {
+      audio.src = s.url;
+      audio.play();
+      document.getElementById('playBtn').textContent = '❚❚';
+    } else {
+      alert('Kliknij "+ MP3" (pojedynczy plik) lub "+ Folder" (cały katalog), aby odtworzyć własną muzykę.');
+    }
+  }
+
+  function togglePlay() {
+    if (!audio.src) {
+      const firstLocal = songs.findIndex(function(s) { return s.url !== null; });
+      if (firstLocal !== -1) playIndex(firstLocal);
+      else document.getElementById('fileInput').click();
+      return;
+    }
+    if (audio.paused) {
+      audio.play();
+      document.getElementById('playBtn').textContent = '❚❚';
+    } else {
+      audio.pause();
+      document.getElementById('playBtn').textContent = '▶';
+    }
+  }
+
+  function nextSong() {
+    const playable = songs.map(function(s, i) { return s.url ? i : -1; }).filter(function(i) { return i !== -1; });
+    if (!playable.length) return;
+    if (isShuffle) {
+      playIndex(playable[Math.floor(Math.random() * playable.length)]);
+    } else {
+      const pos = playable.indexOf(currentIndex);
+      playIndex(playable[(pos + 1) % playable.length]);
+    }
+  }
+
+  function prevSong() {
+    const playable = songs.map(function(s, i) { return s.url ? i : -1; }).filter(function(i) { return i !== -1; });
+    if (!playable.length) return;
+    const pos = playable.indexOf(currentIndex);
+    playIndex(playable[(pos - 1 + playable.length) % playable.length]);
+  }
+
+  function toggleRepeat() {
+    isRepeat = !isRepeat;
+    audio.loop = isRepeat;
+    document.getElementById('repeatBtn').classList.toggle('active', isRepeat);
+  }
+
+  function toggleShuffle() {
+    isShuffle = !isShuffle;
+    document.getElementById('shuffleBtn').classList.toggle('active', isShuffle);
+  }
+
+  function fmt(sec) {
+    if (!isFinite(sec)) return '0:00';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60).toString().padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  audio.ontimeupdate = function() {
+    if (!audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    document.getElementById('progFill').style.width = pct + '%';
+    document.getElementById('progKnob').style.left = pct + '%';
+    document.getElementById('curTime').textContent = fmt(audio.currentTime);
+    document.getElementById('remTime').textContent = '-' + fmt(audio.duration - audio.currentTime);
+  };
+
+  audio.onended = function() {
+    if (!isRepeat) nextSong();
+  };
+
+  function seek(e) {
+    if (!audio.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+  }
+
+  renderSongs();
+  renderAlpha();
+</script>
+</body>
+</html>
